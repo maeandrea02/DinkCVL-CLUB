@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINKCVL • Admin Setup</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="auth-brand" href="/" aria-label="DINKCVL">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo">
+      <strong>DINKCVL</strong>
+    </a>
+    <span class="eyebrow">First-time setup</span>
+    <h1>Create admin account</h1>
+    <p>Choose a username and password to protect the host dashboard.</p>
+    {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+    <form class="auth-form" method="post" action="{{ url_for('setup_page') }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" minlength="3" maxlength="64" autocomplete="username" required autofocus>
+      <label for="password">Password <span>(8 characters minimum)</span></label>
+      <input id="password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <label for="confirm-password">Confirm password</label>
+      <input id="confirm-password" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
+      <button type="submit">Create account</button>
+    </form>
+  </main>
+</body>
+</html>

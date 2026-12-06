@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINKCVL Player Check-In</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33">
+</head>
+<body class="join-page">
+  <main class="join-card join-checkin-card">
+    <div class="join-brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo">
+      <strong>DINKCVL</strong>
+    </div>
+    <section id="playerEventDetails" class="player-event-card hidden" aria-label="Scheduled game details">
+      <span class="player-event-eyebrow">UPCOMING GAME</span>
+      <strong id="playerEventTitle" class="player-event-title"></strong>
+      <div class="player-event-meta">
+        <span id="playerEventWhenRow" class="hidden"><b>When</b> <span id="playerEventWhen"></span></span>
+        <span id="playerEventWhereRow" class="hidden"><b>Where</b> <span id="playerEventWhere"></span></span>
+      </div>
+      <p id="playerEventDescription" class="player-event-description hidden"></p>
+    </section>
+    <section id="joinCheckinPanel">
+      <span class="eyebrow">Player check-in</span>
+      <h1>Join the game</h1>
+      <p>Enter your name to request access to the live session.</p>
+      <form id="joinForm" class="join-form">
+        <label for="joinName">Player name</label>
+        <input id="joinName" name="name" type="text" maxlength="80" autocomplete="name" placeholder="Enter your name" required>
+        <label for="joinPartner">Lock in with a partner <span>(optional)</span></label>
+        <select id="joinPartner" name="partner_id">
+          <option value="">No partner request</option>
+        </select>
+        <small class="join-partner-hint">Your partner must also be approved before you can be matched.</small>
+        <button type="submit">Check In</button>
+      </form>
+      <div id="joinStatus" class="join-status" role="status"></div>
+    </section>
+    <section id="joinApprovalPanel" class="join-approval-panel hidden" aria-live="polite">
+      <span class="approval-pulse"></span>
+      <span class="eyebrow">Request submitted</span>
+      <h1 id="approvalTitle">Waiting for approval</h1>
+      <p id="approvalMessage">Please wait while the host reviews your check-in.</p>
+      <button id="retryCheckinButton" class="retry-checkin-button hidden" type="button" onclick="returnToCheckin()">Back to check-in</button>
+    </section>
+  </main>
+  <script src="{{ url_for('static', filename='js/player-event.js') }}?v=2"></script>
+  <script>
+    let playerId = null;
+    let approvalTimer = null;
+    let availablePartners = [];
+
+    function returnToCheckin() {
+      sessionStorage.removeItem("dinkcvlPlayerId");
+      window.location.reload();
+    }
+
+    function showApprovalScreen() {
+      document.getElementById("joinCheckinPanel").classList.add("hidden");
+      document.getElementById("joinApprovalPanel").classList.remove("hidden");
+    }
+
+    async function checkApproval() {
+      if (!playerId) return;
+      try {
+        const response = await fetch(`/api/checkin/status/${encodeURIComponent(playerId)}`);
+        const state = await response.json();
+        const player = state.player;
+        if (!player) {
+          document.getElementById("approvalTitle").textContent = "Request not approved";
+          document.getElementById("approvalMessage").textContent =
+            "The host declined or removed this request. You can submit a new check-in.";
+          document.getElementById("retryCheckinButton").classList.remove("hidden");
+          clearInterval(approvalTimer);
+          sessionStorage.removeItem("dinkcvlPlayerId");
+          return;
+        }
+        if (player.status === "PENDING") return;
+        clearInterval(approvalTimer);
+        window.location.replace(`/live/${encodeURIComponent(playerId)}`);
+      } catch (error) {
+        document.getElementById("approvalMessage").textContent =
+          "Connection interrupted. We will keep checking for host approval.";
+      }
+    }
+
+    function renderPartnerOptions() {
+      const select = document.getElementById("joinPartner");
+      const currentValue = select.value;
+      const currentName = document.getElementById("joinName").value.trim().toLocaleLowerCase();
+      select.replaceChildren(new Option("No partner request", ""));
+      availablePartners
+        .filter((player) => player.name.toLocaleLowerCase() !== currentName)
+        .forEach((player) => {
+          const label = player.status === "PENDING"
+            ? `${player.name} (awaiting approval)`
+            : player.name;
+          select.add(new Option(label, player.id));
+        });
+      if ([...select.options].some((option) => option.value === currentValue)) {
+        select.value = currentValue;
+      }
+    }
+
+    async function loadAvailablePartners() {
+      const response = await fetch("/api/join/players");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load partner options.");
+      renderPlayerEventDetails(data.event);
+      availablePartners = data.players || [];
+      renderPartnerOptions();
+    }
+
+    document.getElementById("joinName").addEventListener("input", renderPartnerOptions);
+    loadAvailablePartners().catch((error) => {
+      const status = document.getElementById("joinStatus");
+      status.textContent = error.message;
+      status.className = "join-status error";
+    });
+
+    document.getElementById("joinForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = document.getElementById("joinStatus");
+      status.textContent = "Submitting check-in...";
+      status.className = "join-status";
+      try {
+        const response = await fetch("/api/join", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            name: document.getElementById("joinName").value.trim(),
+            partner_id: document.getElementById("joinPartner").value
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Check-in failed.");
+        playerId = data.id;
+        sessionStorage.setItem("dinkcvlPlayerId", playerId);
+        showApprovalScreen();
+        await checkApproval();
+        if (!approvalTimer) approvalTimer = setInterval(checkApproval, 3000);
+      } catch (error) {
+        status.textContent = error.message;
+        status.className = "join-status error";
+      }
+    });
+
+    playerId = sessionStorage.getItem("dinkcvlPlayerId");
+    if (playerId) {
+      showApprovalScreen();
+      checkApproval();
+      approvalTimer = setInterval(checkApproval, 3000);
+    }
+  </script>
+</body>
+</html>

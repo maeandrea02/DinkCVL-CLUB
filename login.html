@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINKCVL • Admin Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33">
+</head>
+<body class="auth-page">
+  <main class="auth-card">
+    <a class="auth-brand" href="/" aria-label="DINKCVL">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo">
+      <strong>DINKCVL</strong>
+    </a>
+    <span class="eyebrow">Admin access</span>
+    <h1>Log in to DINKCVL</h1>
+    <p>Sign in to manage courts, players, and payments.</p>
+    {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+    <form class="auth-form" method="post" action="{{ url_for('login_page') }}">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" maxlength="64" autocomplete="username" required autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

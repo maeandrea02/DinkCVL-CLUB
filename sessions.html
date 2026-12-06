@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}DINKCVL • Session History{% endblock %}
+
+{% block header_actions %}
+  <nav class="player-page-nav">
+    <a class="player-nav-link active" href="/sessions">History</a>
+    <a class="player-nav-link" href="/players">Players</a>
+    <a class="player-nav-link" href="/account/password">Password</a>
+    <form class="logout-form" action="{{ url_for('logout') }}" method="post">
+      <button class="logout-button" type="submit">Log out</button>
+    </form>
+  </nav>
+  <a class="tv-button player-dashboard-link" href="/">LIVE DASHBOARD</a>
+{% endblock %}
+
+{% block content %}
+<section class="session-history-page">
+  <header class="players-admin-heading">
+    <div>
+      <span class="eyebrow">Saved sessions</span>
+      <h1>Session history</h1>
+      <p>Resetting a session saves its roster, payments, and final scores here.</p>
+    </div>
+    <span id="sessionHistoryStatus" class="player-admin-status" role="status"></span>
+  </header>
+
+  <div class="session-history-layout">
+    <section class="session-archive-card">
+      <div class="players-admin-card-heading">
+        <div>
+          <h2>Archived sessions</h2>
+          <p id="archiveCount">Loading history...</p>
+        </div>
+      </div>
+      <div id="sessionArchiveList" class="session-archive-list"></div>
+    </section>
+
+    <section id="sessionArchiveDetail" class="session-archive-card session-archive-detail">
+      <div class="session-history-empty">Select an archived session to view its scores and payments.</div>
+    </section>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/sessions.js') }}?v=2"></script>
+{% endblock %}

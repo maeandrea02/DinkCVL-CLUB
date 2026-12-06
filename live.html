@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINKCVL Live Courts</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33">
+</head>
+<body class="player-tv-page" data-player-id="{{ player_id }}">
+  <header class="player-tv-bar">
+    <div class="join-brand">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo">
+      <strong>DINKCVL LIVE</strong>
+    </div>
+    <a class="player-payment-button" href="{{ url_for('payment_page', player_id=player_id) }}">
+      <span aria-hidden="true">$</span> PAYMENT
+    </a>
+  </header>
+  <main class="player-tv-content">
+    <section class="live-session-banner">
+      <div>
+        <span class="eyebrow">Approved player view</span>
+        <h1>Live session</h1>
+      </div>
+      <span class="player-live-indicator"><i></i> UPDATING LIVE</span>
+    </section>
+    <section id="playerEventDetails" class="player-event-card hidden" aria-label="Scheduled game details">
+      <span class="player-event-eyebrow">UPCOMING GAME</span>
+      <strong id="playerEventTitle" class="player-event-title"></strong>
+      <div class="player-event-meta">
+        <span id="playerEventWhenRow" class="hidden"><b>When</b> <span id="playerEventWhen"></span></span>
+        <span id="playerEventWhereRow" class="hidden"><b>Where</b> <span id="playerEventWhere"></span></span>
+      </div>
+      <p id="playerEventDescription" class="player-event-description hidden"></p>
+    </section>
+    <div id="livePlayerStatus" class="player-queue-status">Loading your session...</div>
+    <section id="liveCourtBoard" class="player-court-board"></section>
+  </main>
+  <script src="{{ url_for('static', filename='js/player-event.js') }}?v=2"></script>
+  <script>
+    const playerId = document.body.dataset.playerId;
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    async function refreshLiveSession() {
+      try {
+        const response = await fetch("/api/live/state");
+        const state = await response.json();
+        renderPlayerEventDetails(state.event);
+        const player = state.players[playerId];
+        if (!player || player.status === "PENDING") {
+          window.location.replace("/join");
+          return;
+        }
+
+        const status = document.getElementById("livePlayerStatus");
+        status.textContent = player.status === "WAITING"
+          ? "You are approved and waiting for your game."
+          : player.status === "STAGED"
+            ? "You are up next. Please head to your court."
+            : player.status === "PLAYING"
+              ? "Your game is in progress."
+              : "You are paused. Please check with the host.";
+
+        document.getElementById("liveCourtBoard").innerHTML = state.courts.map((court) => {
+          const names = (ids) =>
+            ids.map((id) => escapeHTML(state.players[id]?.name || "Open")).join(" + ") || "Open";
+          return `
+            <article class="player-court-card ${court.status.toLowerCase()}">
+              <header>
+                <strong>${escapeHTML(court.name)}</strong>
+                <span>${escapeHTML(court.status.replace("_", " "))}</span>
+              </header>
+              <div class="player-court-teams">
+                <span>${names(court.team_a)}</span><b>VS</b><span>${names(court.team_b)}</span>
+              </div>
+            </article>
+          `;
+        }).join("");
+      } catch (error) {
+        document.getElementById("livePlayerStatus").textContent =
+          "Unable to update live session. Reconnecting...";
+      }
+    }
+
+    refreshLiveSession();
+    setInterval(refreshLiveSession, 4000);
+  </script>
+</body>
+</html>

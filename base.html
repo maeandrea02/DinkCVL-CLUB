@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}DINKCVL • Pickleball Queue{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33" />
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="DINKCVL home">
+      <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo" />
+      <span class="brand-copy">
+        <strong>DINKCVL</strong>
+        <small>Club operations</small>
+      </span>
+    </a>
+
+    <div class="session-strip">
+      <span class="live-dot"></span>
+      <span id="sessionStatus">Open play</span>
+      <time id="liveClock">--:--</time>
+    </div>
+
+    {% block header_actions %}
+      <div class="nav-controls host-only">
+        <a class="player-nav-link" href="/players">Players</a>
+        <a class="player-nav-link" href="/sessions">History</a>
+        <a class="player-nav-link" href="/account/password">Password</a>
+        <label class="control-label">
+          <span>Format</span>
+          <select id="modeSelect" onchange="updateSettings()">
+            <option value="AUTO_BALANCED">Balanced</option>
+            <option value="SOCIAL_MIX">Social Mix</option>
+            <option value="WINNERS_STAY">Winners Stay</option>
+          </select>
+        </label>
+        <label class="control-label">
+          <span>Courts</span>
+          <select id="courtCountSelect" onchange="updateSettings()">
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+          </select>
+        </label>
+        <button class="icon-action" type="button" onclick="seedDemo()" title="Add demo players" aria-label="Add demo players">＋</button>
+        <button class="icon-action" type="button" onclick="openCheckinQR()" title="Player check-in QR" aria-label="Player check-in QR">👤</button>
+        <button class="icon-action" type="button" onclick="openPaymentQR()" title="Payment QR and options" aria-label="Payment QR and options">$</button>
+        <button class="icon-action danger" type="button" onclick="resetSession()" title="Reset session" aria-label="Reset session">↻</button>
+        <form class="logout-form" action="{{ url_for('logout') }}" method="post">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+      </div>
+
+      <button id="tvBtn" class="tv-button" type="button" onclick="toggleTV()">TV MODE</button>
+    {% endblock %}
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}
+    <script src="{{ url_for('static', filename='js/app.js') }}?v=24"></script>
+  {% endblock %}
+</body>
+</html>

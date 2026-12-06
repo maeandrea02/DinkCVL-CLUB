@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="workspace">
+  <div class="broadcast-bar">
+    <span class="broadcast-label">LIVE SESSION</span>
+    <div id="broadcastTicker" class="broadcast-ticker">Checking court activity...</div>
+  </div>
+
+  <section class="event-editor-card">
+    <div class="event-editor-heading">
+      <span class="eyebrow">Player information</span>
+      <h2>Game details</h2>
+      <p>Shown on player check-in and live screens.</p>
+    </div>
+    <form id="gameInfoForm" class="game-info-form">
+      <div id="gameInfoFields" class="game-info-fields">
+        <label>
+          <span>Game title</span>
+          <input id="gameTitle" name="game_title" type="text" maxlength="120" placeholder="e.g. Sunday Open Play" disabled>
+        </label>
+        <label>
+          <span>Date</span>
+          <input id="gameDate" name="game_date" type="date" disabled>
+        </label>
+        <label>
+          <span>Start time</span>
+          <input id="gameStartTime" name="game_start_time" type="time" disabled>
+        </label>
+        <label>
+          <span>End time</span>
+          <input id="gameEndTime" name="game_end_time" type="time" disabled>
+        </label>
+        <label>
+          <span>Where</span>
+          <input id="gameLocation" name="game_location" type="text" maxlength="160" placeholder="Venue or court address" disabled>
+        </label>
+        <label class="game-info-details">
+          <span>Additional details</span>
+          <textarea id="gameDetails" name="game_details" maxlength="500" rows="2" placeholder="Format, reminders, or what players should bring" disabled></textarea>
+        </label>
+      </div>
+      <div class="game-info-actions">
+        <button id="gameInfoSaveButton" type="submit" class="primary-action hidden">SAVE DETAILS <span>→</span></button>
+        <button id="gameInfoEditButton" type="button" class="game-info-edit-button hidden" onclick="editGameInfo()">EDIT DETAILS</button>
+        <p id="gameInfoStatus" class="game-info-status" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </section>
+
+  <aside class="checkin-column host-only">
+    <section class="checkin-card">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Registration</span>
+          <h1>Player check-in</h1>
+        </div>
+        <span class="header-number">01</span>
+      </div>
+      <form class="checkin-form" onsubmit="addPlayer(event)">
+        <label>
+          <span>Player name</span>
+          <input id="playerName" type="text" placeholder="Enter name" maxlength="80" required />
+        </label>
+        <button type="submit" class="primary-action">CHECK IN <span>→</span></button>
+      </form>
+    </section>
+
+    <section id="pendingApprovalCard" class="queue-card pending-approval-card">
+      <div class="section-heading compact">
+        <div>
+          <span class="eyebrow">Admin review</span>
+          <h2>Pending approval</h2>
+        </div>
+        <span class="queue-count"><b id="pendingCount">0</b> requests</span>
+      </div>
+      <div id="pendingList" class="queue-list"></div>
+    </section>
+
+    <section class="queue-card">
+      <div class="section-heading compact">
+        <div>
+          <span class="eyebrow">Next rotation</span>
+          <h2>Waiting queue</h2>
+        </div>
+        <span class="queue-count"><b id="waitCount">0</b> ready</span>
+      </div>
+      <div id="waitingList" class="queue-list"></div>
+    </section>
+  </aside>
+
+  <main class="main-column">
+    <section class="overview">
+      <div class="overview-title">
+        <span class="eyebrow">Session overview</span>
+        <h1>Today's courts</h1>
+      </div>
+      <div class="summary-grid">
+        <article><span>Waiting</span><strong id="waitingSummary">0</strong></article>
+        <article><span>Playing</span><strong id="playingSummary">0</strong></article>
+        <article><span>Courts live</span><strong id="courtSummary">0</strong></article>
+        <article><span>Matches</span><strong id="matchSummary">0</strong></article>
+      </div>
+    </section>
+
+    <section class="courts-section">
+      <div class="section-heading compact">
+        <div>
+          <span class="eyebrow">Real-time</span>
+          <h2>Active courts</h2>
+        </div>
+      </div>
+      <div id="courtsContainer" class="courts-grid"></div>
+    </section>
+
+    <section class="lower-grid">
+      <div class="leaderboard-card">
+        <div class="section-heading compact">
+          <div>
+            <span class="eyebrow">Club rankings</span>
+            <h2>Leaderboard</h2>
+          </div>
+          <span class="header-number">02</span>
+        </div>
+        <table class="leaderboard-table">
+          <thead><tr><th>Player</th><th>GP</th><th>W-L</th><th>+/-</th></tr></thead>
+          <tbody id="leaderboardBody"></tbody>
+        </table>
+      </div>
+
+      <div class="history-card">
+        <div class="section-heading compact">
+          <div>
+            <span class="eyebrow">Latest results</span>
+            <h2>Match history</h2>
+          </div>
+          <span class="header-number">03</span>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- SCORE ENTRY MODAL -->
+<div id="scoreModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 id="modalTitle">Record Final Score</h3>
+    <div class="score-inputs">
+      <div class="score-team">
+        <span id="modalTeamA" class="team-label-a">Team A</span>
+        <input id="scoreA" type="number" value="11" min="0" max="99" />
+      </div>
+      <div class="score-team">
+        <span id="modalTeamB" class="team-label-b">Team B</span>
+        <input id="scoreB" type="number" value="7" min="0" max="99" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-dark" onclick="closeScoreModal()">Cancel</button>
+      <button class="btn btn-lime" onclick="submitScore()">Save & Rotate</button>
+    </div>
+  </div>
+</div>
+
+<div id="editTeamsModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="qr-modal-heading">
+      <div>
+        <span class="eyebrow">Host controls</span>
+        <h2 id="editTeamsTitle">Edit teams</h2>
+      </div>
+      <button type="button" class="modal-close" onclick="closeEditTeams()">×</button>
+    </div>
+    <p class="edit-teams-help">Choose two teammates for each side. You can include waiting players.</p>
+    <form id="editTeamsForm" class="edit-teams-form">
+      <label>Team A player 1<select id="teamAPlayer1" required></select></label>
+      <label>Team A player 2<select id="teamAPlayer2" required></select></label>
+      <label>Team B player 1<select id="teamBPlayer1" required></select></label>
+      <label>Team B player 2<select id="teamBPlayer2" required></select></label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-dark" onclick="closeEditTeams()">Cancel</button>
+        <button type="submit" class="btn btn-lime">Save Teams</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="checkinQRModal" class="modal hidden">
+  <div class="modal-box qr-modal">
+    <div class="qr-modal-heading">
+      <div>
+        <span class="eyebrow">Player self-check-in</span>
+        <h2>Scan to join DINKCVL</h2>
+      </div>
+      <button type="button" class="modal-close" onclick="closeCheckinQR()">×</button>
+    </div>
+    <div class="qr-display">
+      <span class="qr-title">PLAYER CHECK-IN QR</span>
+      <div class="qr-frame">
+        <img id="checkinQRImage" alt="DINKCVL player check-in QR code">
+      </div>
+      <a id="checkinQRLink" class="qr-link" href="/join" target="_blank" rel="noopener">Open check-in page</a>
+    </div>
+  </div>
+</div>
+
+<div id="paymentQRModal" class="modal hidden">
+  <div class="modal-box qr-modal payment-modal">
+    <div class="qr-modal-heading">
+      <div>
+        <span class="eyebrow">Payment setup</span>
+        <h2>Payment QR</h2>
+      </div>
+      <button type="button" class="modal-close" onclick="closePaymentQR()">×</button>
+    </div>
+    <div class="payment-manager">
+      <div id="primaryPaymentPreview" class="primary-payment-preview">
+        <img id="primaryPaymentPreviewImage" alt="Main payment QR">
+        <strong id="primaryPaymentPreviewName">No payment QR</strong>
+      </div>
+      <div id="paymentMethodList" class="payment-method-list"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}DINKCVL • Player Dashboard{% endblock %}
+
+{% block header_actions %}
+  <nav class="player-page-nav">
+    <a class="player-nav-link active" href="/players">Players</a>
+    <a class="player-nav-link" href="/sessions">History</a>
+    <a class="player-nav-link" href="/account/password">Password</a>
+    <form class="logout-form" action="{{ url_for('logout') }}" method="post">
+      <button class="logout-button" type="submit">Log out</button>
+    </form>
+  </nav>
+  <a class="tv-button player-dashboard-link" href="/">LIVE DASHBOARD</a>
+{% endblock %}
+
+{% block content %}
+<section class="players-admin-page">
+  <header class="players-admin-heading">
+    <div>
+      <span class="eyebrow">Club roster</span>
+      <h1>Player dashboard</h1>
+      <p>Track games, record payments, and keep locked-in partners together.</p>
+    </div>
+    <span id="playerAdminStatus" class="player-admin-status" role="status"></span>
+  </header>
+
+  <div class="players-admin-summary">
+    <article><span>Players</span><strong id="playerTotal">0</strong></article>
+    <article><span>Paid</span><strong id="playerPaidTotal">0</strong></article>
+    <article><span>Unpaid</span><strong id="playerUnpaidTotal">0</strong></article>
+    <article><span>Collected</span><strong id="playerCollectedTotal">₱0.00</strong></article>
+    <article><span>Partner locks</span><strong id="partnerLockTotal">0</strong></article>
+  </div>
+
+  <section class="players-admin-card">
+    <div class="players-admin-card-heading">
+      <div>
+        <h2>All players</h2>
+        <p>Payment and partner changes save automatically. Session fee applies per player.</p>
+      </div>
+      <a class="players-back-link" href="/">Back to live dashboard</a>
+    </div>
+    <div class="player-dashboard-tools">
+      <label class="player-filter-control">
+        <span>Show players</span>
+        <select id="playerFilter">
+          <option value="ALL">Everyone</option>
+          <option value="UNPAID">Unpaid only</option>
+          <option value="PAID">Paid only</option>
+        </select>
+      </label>
+      <label class="player-fee-control">
+        <span>Session fee per player (₱)</span>
+        <input id="sessionFee" type="number" min="0" max="1000000" step="0.01" value="0">
+      </label>
+      <button id="saveSessionFee" class="player-tool-button" type="button">Save fee</button>
+      <a class="player-tool-button" href="/api/players/export.csv">Export CSV</a>
+      <a class="player-tool-button secondary" href="/api/backup/database">Download backup</a>
+    </div>
+    <div class="players-table-scroll">
+      <table class="players-admin-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Games</th>
+            <th>Status</th>
+            <th>Payment</th>
+            <th>Locked teammate</th>
+          </tr>
+        </thead>
+        <tbody id="playerRows">
+          <tr><td colspan="5" class="players-loading">Loading player records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/players.js') }}?v=4"></script>
+{% endblock %}

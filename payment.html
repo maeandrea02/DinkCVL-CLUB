@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DINKCVL Payment QR</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=33">
+</head>
+<body class="payment-page">
+  <main class="payment-page-card">
+    <header class="payment-page-header">
+      <a class="payment-back-link" href="{% if player_id %}{{ url_for('player_live_page', player_id=player_id) }}{% else %}{{ url_for('join_page') }}{% endif %}">← Back to live courts</a>
+      <div class="join-brand">
+        <img class="brand-logo" src="{{ url_for('static', filename='img/cvl-sports-hub.png') }}?v=2" alt="CVL Sports Hub logo">
+        <strong>DINKCVL</strong>
+      </div>
+    </header>
+    <span class="eyebrow">Club payment</span>
+    <h1>Payment QR</h1>
+    <p class="payment-page-description">Choose a QR payment method or pay cash to the host at the venue.</p>
+    <div id="paymentPageContent" class="payment-page-content">
+      <div class="payment-loading">Loading payment options...</div>
+    </div>
+  </main>
+  <script>
+    function escapePaymentHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[character]);
+    }
+
+    function renderSelectedPaymentMethod(method) {
+      const selectedContent = document.getElementById("selectedPaymentMethod");
+      if (method.id === "cash") {
+        selectedContent.innerHTML = `
+          <article class="payment-page-cash">
+            <span class="payment-provider-label">CASH PAYMENT</span>
+            <strong>Pay in person</strong>
+            <p>Pay cash directly to the host at the venue.</p>
+          </article>
+        `;
+        return;
+      }
+      selectedContent.innerHTML = `
+        <article class="payment-page-main">
+          <span class="payment-provider-label">QR PAYMENT</span>
+          <strong>${escapePaymentHtml(method.name)}</strong>
+          <img src="${method.qr_url}?v=${Date.now()}" alt="${escapePaymentHtml(method.name)} payment QR">
+        </article>
+      `;
+    }
+
+    async function loadPaymentPage() {
+      const container = document.getElementById("paymentPageContent");
+      try {
+        const response = await fetch("/api/payment/options");
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Unable to load payment options.");
+        const methods = data.methods.filter((method) =>
+          method.enabled && (method.uploaded || method.id === "cash")
+        );
+        if (!methods.length) {
+          container.innerHTML = '<div class="payment-empty">No payment method is available yet. Please ask the host.</div>';
+          return;
+        }
+
+        const primary = methods.find((method) => method.id === data.primary_method) || methods[0];
+        const alternatives = methods.filter((method) => method.id !== primary.id);
+        container.innerHTML = `
+          <div id="selectedPaymentMethod"></div>
+          ${alternatives.length ? `
+            <label class="payment-alternative-label" for="paymentMethodSelect">Other payment methods</label>
+            <select id="paymentMethodSelect" class="alternate-payment-select">
+              <option value="${primary.id}">${escapePaymentHtml(primary.name)}</option>
+              ${alternatives.map((method) => `<option value="${method.id}">${escapePaymentHtml(method.name)}</option>`).join("")}
+            </select>
+          ` : ""}
+        `;
+        renderSelectedPaymentMethod(primary);
+
+        const selector = document.getElementById("paymentMethodSelect");
+        if (selector) {
+          selector.addEventListener("change", () => {
+            const method = methods.find((item) => item.id === selector.value);
+            if (!method) return;
+            renderSelectedPaymentMethod(method);
+          });
+        }
+      } catch (error) {
+        container.innerHTML = `<div class="payment-empty">${error.message}</div>`;
+      }
+    }
+    loadPaymentPage();
+  </script>
+</body>
+</html>
